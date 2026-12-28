@@ -33,6 +33,8 @@ Python 3.10+. Notation and inference need only `numpy` (+ `onnxruntime` to run t
 | `model/` | data split, networks, training, experiments (`python -m model.run`) |
 | `export/` | ONNX / TorchScript export, `model_card.json`, `verify`, inference helper |
 | `notebooks/01_train_value_net.ipynb` | end-to-end notebook (load, split, train, evaluate, export) |
+| `notebooks/02_train_on_colab.ipynb` | training on a Colab GPU from zips kept in Google Drive (paths are the owner's) |
+| `checkpoints/` | versioned model metadata (card, results, checksums); the weights themselves are not in git |
 
 ## Notation (summary)
 Cards `As`, index `rank*4+suit` (ranks `23456789TJQKA`, suits `cdhs`). Combos: 1326, index
@@ -60,7 +62,7 @@ Train/val/test split by board (suit-isomorphic boards never cross sets; spots th
 board stay together). Metric: range-weighted mean absolute error of the values, in % of the pot. A
 constant guess gives 36%.
 
-**1. Random ranges** (first prototype, 8,332 training spots): test 11.0% -> 6.8% when trained on 29,593 spots.
+**1. Random ranges** (first prototype): test error 11.0% with 8,332 training spots, 6.8% with 29,593.
 The error was still falling steeply when the data doubled (learning curve 26% -> 19% -> 16% -> 11% for
 1.5k / 3.8k / 7.5k / 15k spots).
 
@@ -73,19 +75,24 @@ because equilibrium ranges are narrow and polarised, unlike the random ones:
 | model | same decision as engine | EV lost by using it | error of the call value |
 |---|---|---|---|
 | random ranges only (29.6k spots) | 83% | 2.2% of pot | 27.8% of pot |
-| **+ turn-equilibrium ranges** (28.8k train spots, 32k of 40k are equilibrium) | **85%** | **1.05% of pot** | **16.6% of pot** |
-| reference: always call | - | 5.7% | - |
-| reference: always fold | - | 41.6% | - |
+| + turn-equilibrium ranges (40k spots) | 85% | 1.05% of pot | 16.6% of pot |
+| **132k spots (32k equilibrium + 100k random), Colab T4 (checkpoint v0.2)** | **87%** | **0.83% of pot** | **14.3% of pot** |
+| goal | >92% | <0.3% | <8% |
+| reference: always call / always fold | - | 5.7% / 41.6% | - |
 
-By bet size (0.33 / 0.5 / 0.66 / 1.0 pot): 89 / 86 / 85 / 78% same decision, 0.4 / 1.2 / 0.9 / 2.1% EV lost.
-The exported model is the second one. Its mixed test set (equilibrium + random ranges) has error 9.9%
-(hard set 12.0%); that number is not comparable with (1), the equilibrium ranges are harder.
+By bet size (0.33 / 0.5 / 0.66 / 1.0 pot), checkpoint v0.2: 92 / 88 / 86 / 80% same decision, 0.22 / 0.63 / 1.13 / 1.74% EV
+lost, 8.1 / 11.7 / 17.1 / 24.6% call-value error. Small bets meet the goal; big bets are far from it.
+Checkpoint v0.2 (`checkpoints/v0.2/`, weights not in git) on its mixed test set (equilibrium + random ranges): value error
+5.4% (hard set 7.3%, 40 epochs, 293 s on a T4, 81k training spots). That number is not comparable with (1): the
+equilibrium ranges are harder. More data of the same kind gave diminishing returns on decisions (error 16.6% -> 14.3%
+while the test error nearly halved), so the next step is hand-strength features (see Roadmap).
 Architecture check (short run): residual MLP beat a latent-attention model (32.1% vs 34.7%) and trained ~20x faster.
 
 **Known limitations:** river only; heads-up; no rake; at most 4 bet sizes; **not accurate enough to
 replace a solver** (16.6% error on the call value; big bets are worst); the decision test covers only IP's
 call/fold against one bet size with no raises, not full-tree exploitability; ranges come from synthetic
-generators; only 40k of 132k generated spots fit the RAM of the development machine.
+generators; training on all 132k spots needs more RAM than the development machine has, so it was done on a Colab T4
+(`notebooks/` and the plain `python -m model.run train` command both work there; the GPU is used when available).
 
 ## Use it from other projects (gto-advisor included)
 The model needs only the spec and ONNX; it does not depend on gto-advisor. Input: `features`
@@ -112,8 +119,9 @@ Adapter for gtoadvisor-engine: `adapters/gto_advisor.py` (spec spot <-> engine r
 
 ## Contributing, license, roadmap
 Issues and pull requests are welcome; run `pytest` first. MIT license ([LICENSE](LICENSE)).
-Roadmap: streamed loading (train on all generated spots), board-aware hand-strength features, more
-equilibrium data and iterated data generation, turn and flop, full-tree exploitability, Deep CFR to generate data without an external solver (future work).
+Roadmap (in order): board-aware hand-strength features (hand category, strength percentile, equity vs the opponent
+range, blockers) and a per-combo architecture; more bet sizes/lines and iterated data generation; turn and flop;
+full-tree exploitability; Deep CFR to generate data without an external solver (future work).
 
 ---
 
@@ -135,14 +143,14 @@ cada combo, em fração do pot.
 **Estrutura, notação, comandos de geração/treino/exportação:** os mesmos da seção em inglês acima.
 
 **Resultados (protótipo):** erro médio absoluto ponderado pelo range, em % do pot (um valor constante dá 36%).
-Treinada com ranges sorteados, a rede chegou a 6,8% no teste. Mas isso enganava: medindo decisões em 200
-spots de turn (`tools/decision_impact.py`, IP paga ou desiste contra uma aposta, com o engine como verdade),
-ela acertava 83% das decisões e perdia 2,2% do pot, com erro de 27,8% do pot no valor de pagar, porque os
-ranges de equilíbrio são estreitos e diferentes dos sorteados. Treinando também com ranges de equilíbrio do
-turn (`datagen/generate_eq.py`), chegou a **85% de decisões iguais, 1,05% do pot perdido e 16,6% de erro no
-valor de pagar** (referências: sempre pagar perde 5,7%, sempre desistir 41,6%). Apostas grandes são o pior
-caso (78% iguais com aposta de 1 pot). **Ainda não é preciso o bastante para substituir um solver**, e a
-exploitability da árvore completa **não foi medida**; o teste cobre só a decisão de IP contra uma aposta.
+Treinada só com ranges sorteados, a rede chegou a 6,8% no teste, mas isso enganava: medindo decisões em 200 spots de
+turn (`tools/decision_impact.py`, IP paga ou desiste contra uma aposta, com o engine como verdade), ela acertava 83%
+das decisões e perdia 2,2% do pot, porque os ranges de equilíbrio são estreitos e diferentes dos sorteados. Treinando
+também com ranges de equilíbrio do turn (`datagen/generate_eq.py`) e com 132 mil spots numa GPU T4 (checkpoint v0.2,
+`checkpoints/v0.2/`), chegou a **87% de decisões iguais, 0,83% do pot perdido e 14,3% de erro no valor de pagar**
+(meta: mais de 92%, menos de 0,3% e menos de 8%; sempre pagar perde 5,7%, sempre desistir 41,6%). Apostas pequenas
+(0,33 pot) já ficam em 92%, apostas de 1 pot em 80%. **Ainda não é preciso o bastante para substituir um solver**, e a
+exploitability da árvore completa **não foi medida**. Próximo passo: features de força da mão e equity por combo.
 
 **Integração:** use o ONNX (`export/artifacts/model.onnx`) com `onnxruntime` em Python
 (`export/infer.py`), `onnxruntime-web` em JavaScript ou o crate `ort` em Rust (o gto-advisor é

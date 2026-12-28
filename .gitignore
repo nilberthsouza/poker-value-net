@@ -9,7 +9,7 @@ dist/
 .ipynb_checkpoints/
 .env
 data/
-checkpoints/
+# checkpoints/ holds versioned metadata only; weights (*.pt, *.onnx) are ignored below
 runs/
 *.parquet
 *.npz
