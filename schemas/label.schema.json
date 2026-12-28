@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "poker-value-net/label-1.0",
+  "title": "Label",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "cfv_oop",
+    "cfv_ip",
+    "solver_meta"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^1\\.\\d+$"
+    },
+    "cfv_oop": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 1326,
+      "maxItems": 1326
+    },
+    "cfv_ip": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 1326,
+      "maxItems": 1326
+    },
+    "strategy_root": {
+      "type": "object",
+      "required": [
+        "actions",
+        "frequencies"
+      ],
+      "properties": {
+        "actions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "frequencies": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "minItems": 1326,
+            "maxItems": 1326
+          }
+        }
+      }
+    },
+    "solver_meta": {
+      "type": "object",
+      "required": [
+        "name",
+        "version",
+        "iterations",
+        "exploitability_pct_pot",
+        "converged"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "iterations": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "exploitability_pct_pot": {
+          "type": "number",
+          "minimum": 0
+        },
+        "converged": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

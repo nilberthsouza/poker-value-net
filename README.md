@@ -1,0 +1,151 @@
+# poker-value-net
+
+**EN** | [PT](#português)
+
+A value network that approximates, in milliseconds, what a poker solver computes in seconds to hours:
+the expected value of every hand in a heads-up No-Limit Hold'em spot. It also defines a neutral,
+versioned notation for spots and solver labels that other projects can use.
+
+> **Scope.** This project *approximates* a solver. It is not a solver and does not guarantee optimal
+> play. Current model: river only, heads-up, no rake, trained on a small dataset, not accurate enough to replace a solver (see Results).
+
+## How it works
+Supervised learning on solver outputs (the DeepStack idea of a *value network*), not reinforcement
+learning. A solver labels many river spots (random ranges, plus ranges taken from solved turn equilibria); a residual MLP learns spot (board, pot, stack,
+bet sizes, both 1326-combo ranges) -> value of each combo, in fractions of the pot.
+
+## Install
+```bash
+python -m venv .venv && . .venv/bin/activate      # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+pytest
+```
+Python 3.10+. Notation and inference need only `numpy` (+ `onnxruntime` to run the model).
+
+## Layout
+| path | content |
+|---|---|
+| `docs/SPEC.md`, `schemas/` | notation spec 1.0, JSON Schemas, `combos.json` (the 1326-combo table) |
+| `poker_notation/` | cards, combos, range text <-> vectors, suit isomorphism |
+| `adapters/gto_advisor.py` | the only code that knows the gtoadvisor-engine CLI format |
+| `datagen/` | board/range/economy samplers, solver interface, shard generators (`generate`, `generate_eq`) |
+| `tools/decision_impact.py` | decision-level evaluation against the engine (turn spots) |
+| `model/` | data split, networks, training, experiments (`python -m model.run`) |
+| `export/` | ONNX / TorchScript export, `model_card.json`, `verify`, inference helper |
+| `notebooks/01_train_value_net.ipynb` | end-to-end notebook (load, split, train, evaluate, export) |
+
+## Notation (summary)
+Cards `As`, index `rank*4+suit` (ranks `23456789TJQKA`, suits `cdhs`). Combos: 1326, index
+`hi*(hi-1)/2+lo`. Ranges: 1326 weights in [0,1], not normalised. Values: fractions of the pot, pot and
+stacks in bb. Positions: `oop` / `ip`. Full text: [docs/SPEC.md](docs/SPEC.md).
+
+## Generate data, train, evaluate, export
+Needs a built `gtoadvisor-engine` executable (or another backend implementing `Solver.solve`).
+```bash
+export GTOADVISOR_ENGINE=/path/to/gtoadvisor-engine          # Windows: set it to the .exe
+python -m datagen.generate --out data/river_smoke --n 5000 --seed 0
+python -m datagen.generate_eq --out data/river_eq --n 32000 --seed 7      # ranges from turn equilibria
+python -m model.run train --data "data/river_smoke/shard_?????.npz" --out runs/proto
+python -m model.run curve --data "data/river_smoke/shard_?????.npz" --out runs/proto
+python -m export.export --ckpt runs/proto/best.pt --results runs/proto/results.json --out export/artifacts
+python -m export.verify --ckpt runs/proto/best.pt --dir export/artifacts
+python -m tools.decision_impact --model export/artifacts/model.onnx --n 200 --out runs/decision
+```
+Generation is seeded, parallel (default 4 workers; each solve can use hundreds of MB) and resumable
+(finished shards are skipped). Datasets and weights are not committed: publish them with GitHub
+Releases or Hugging Face Hub and link them here.
+
+## Results (prototype)
+Train/val/test split by board (suit-isomorphic boards never cross sets; spots that share a 4-card turn
+board stay together). Metric: range-weighted mean absolute error of the values, in % of the pot. A
+constant guess gives 36%.
+
+**1. Random ranges** (first prototype, 8,332 training spots): test 11.0% -> 6.8% when trained on 29,593 spots.
+The error was still falling steeply when the data doubled (learning curve 26% -> 19% -> 16% -> 11% for
+1.5k / 3.8k / 7.5k / 15k spots).
+
+**2. Does the error matter for decisions? (`tools/decision_impact.py`)** On 200 random turn spots, IP
+faces a bet. The engine solves turn + river and gives the true value of calling; the network replaces the
+river subtree (average over river cards, ranges from the equilibrium) and we compare the call/fold
+decision with the true one. The network trained on random ranges looked fine in (1) but failed here,
+because equilibrium ranges are narrow and polarised, unlike the random ones:
+
+| model | same decision as engine | EV lost by using it | error of the call value |
+|---|---|---|---|
+| random ranges only (29.6k spots) | 83% | 2.2% of pot | 27.8% of pot |
+| **+ turn-equilibrium ranges** (28.8k train spots, 32k of 40k are equilibrium) | **85%** | **1.05% of pot** | **16.6% of pot** |
+| reference: always call | - | 5.7% | - |
+| reference: always fold | - | 41.6% | - |
+
+By bet size (0.33 / 0.5 / 0.66 / 1.0 pot): 89 / 86 / 85 / 78% same decision, 0.4 / 1.2 / 0.9 / 2.1% EV lost.
+The exported model is the second one. Its mixed test set (equilibrium + random ranges) has error 9.9%
+(hard set 12.0%); that number is not comparable with (1), the equilibrium ranges are harder.
+Architecture check (short run): residual MLP beat a latent-attention model (32.1% vs 34.7%) and trained ~20x faster.
+
+**Known limitations:** river only; heads-up; no rake; at most 4 bet sizes; **not accurate enough to
+replace a solver** (16.6% error on the call value; big bets are worst); the decision test covers only IP's
+call/fold against one bet size with no raises, not full-tree exploitability; ranges come from synthetic
+generators; only 40k of 132k generated spots fit the RAM of the development machine.
+
+## Use it from other projects (gto-advisor included)
+The model needs only the spec and ONNX; it does not depend on gto-advisor. Input: `features`
+`(batch, 2714)`, output: `cfv` `(batch, 2, 1326)` (OOP, IP), fractions of the pot. Ignore combos whose
+range weight is 0. Details in `export/artifacts/model_card.json`.
+```python
+import onnxruntime as ort
+from export.infer import predict_cfv
+
+session = ort.InferenceSession("export/artifacts/model.onnx")
+spot = {...}  # a spot in the spec format (docs/SPEC.md section 5)
+cfv = predict_cfv(session, spot)   # {"cfv_oop": [...1326], "cfv_ip": [...1326]}
+```
+The gto-advisor desktop app is Tauri 2 + React + Rust, so it could use `onnxruntime-web` in the UI or
+the `ort` crate in a Tauri command. These sketches are **not tested yet**; build the 2714-vector exactly
+as `export/infer.py` does.
+```js
+// onnxruntime-web (untested sketch)
+const s = await ort.InferenceSession.create("model.onnx");
+const out = await s.run({ features: new ort.Tensor("float32", featureArray, [1, 2714]) });
+const cfv = out.cfv.data; // [2 * 1326]: OOP then IP
+```
+Adapter for gtoadvisor-engine: `adapters/gto_advisor.py` (spec spot <-> engine request/label).
+
+## Contributing, license, roadmap
+Issues and pull requests are welcome; run `pytest` first. MIT license ([LICENSE](LICENSE)).
+Roadmap: streamed loading (train on all generated spots), board-aware hand-strength features, more
+equilibrium data and iterated data generation, turn and flop, full-tree exploitability, Deep CFR to generate data without an external solver (future work).
+
+---
+
+## Português
+
+Uma rede de valor que aproxima, em milissegundos, o que um solver de poker calcula em segundos ou horas:
+o valor esperado de cada mão num spot de Texas Hold'em No-Limit heads-up. O projeto também define uma
+notação neutra e versionada para spots e rótulos de solver, que outros projetos podem usar.
+
+> **Escopo.** Este projeto *aproxima* um solver. Não é um solver e não garante estratégia ótima.
+> Modelo atual: só river, heads-up, sem rake, treinado com poucos dados (veja Resultados).
+
+**Como funciona:** aprendizado supervisionado sobre saídas de solver (a ideia de *value network* do
+DeepStack), não aprendizado por reforço. Um solver rotula muitos spots de river aleatórios; um MLP
+residual aprende spot (board, pot, stack, tamanhos de aposta, os dois ranges de 1326 combos) -> valor de
+cada combo, em fração do pot.
+
+**Instalação:** `pip install -r requirements.txt` e `pytest` (Python 3.10+).
+**Estrutura, notação, comandos de geração/treino/exportação:** os mesmos da seção em inglês acima.
+
+**Resultados (protótipo):** erro médio absoluto ponderado pelo range, em % do pot (um valor constante dá 36%).
+Treinada com ranges sorteados, a rede chegou a 6,8% no teste. Mas isso enganava: medindo decisões em 200
+spots de turn (`tools/decision_impact.py`, IP paga ou desiste contra uma aposta, com o engine como verdade),
+ela acertava 83% das decisões e perdia 2,2% do pot, com erro de 27,8% do pot no valor de pagar, porque os
+ranges de equilíbrio são estreitos e diferentes dos sorteados. Treinando também com ranges de equilíbrio do
+turn (`datagen/generate_eq.py`), chegou a **85% de decisões iguais, 1,05% do pot perdido e 16,6% de erro no
+valor de pagar** (referências: sempre pagar perde 5,7%, sempre desistir 41,6%). Apostas grandes são o pior
+caso (78% iguais com aposta de 1 pot). **Ainda não é preciso o bastante para substituir um solver**, e a
+exploitability da árvore completa **não foi medida**; o teste cobre só a decisão de IP contra uma aposta.
+
+**Integração:** use o ONNX (`export/artifacts/model.onnx`) com `onnxruntime` em Python
+(`export/infer.py`), `onnxruntime-web` em JavaScript ou o crate `ort` em Rust (o gto-advisor é
+Tauri 2 + React + Rust). Os exemplos em JS/Rust ainda não foram testados.
+
+**Contribuir e licença:** contribuições são bem-vindas; rode `pytest` antes. Licença MIT.

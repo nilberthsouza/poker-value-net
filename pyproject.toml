@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "poker-value-net"
+version = "0.1.0"
+description = "Value network that approximates poker solver outputs, plus a neutral notation spec."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "nilberthsouza" }]
+dependencies = ["numpy>=1.24"]
+
+[project.optional-dependencies]
+train = ["torch>=2.2", "pandas", "pyarrow", "onnx", "onnxruntime", "jsonschema"]
+dev = ["pytest", "jsonschema"]
+
+[tool.setuptools.packages.find]
+include = ["poker_notation*", "adapters*", "datagen*", "model*", "export*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

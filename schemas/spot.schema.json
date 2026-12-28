@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "poker-value-net/spot-1.0",
+  "title": "Spot",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "street",
+    "board",
+    "pot",
+    "stacks_effective",
+    "range_oop",
+    "range_ip",
+    "bet_sizes",
+    "to_act"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^1\\.\\d+$"
+    },
+    "street": {
+      "enum": [
+        "flop",
+        "turn",
+        "river"
+      ]
+    },
+    "board": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[2-9TJQKA][cdhs]$"
+      },
+      "minItems": 3,
+      "maxItems": 5,
+      "uniqueItems": true
+    },
+    "pot": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "stacks_effective": {
+      "type": "number",
+      "minimum": 0
+    },
+    "range_oop": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "minItems": 1326,
+      "maxItems": 1326
+    },
+    "range_ip": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "minItems": 1326,
+      "maxItems": 1326
+    },
+    "bet_sizes": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "exclusiveMinimum": 0
+      },
+      "minItems": 1
+    },
+    "to_act": {
+      "enum": [
+        "oop",
+        "ip"
+      ]
+    }
+  }
+}
