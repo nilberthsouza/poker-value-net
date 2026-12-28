@@ -23,11 +23,19 @@ def seed_all(seed: int):
     torch.manual_seed(seed)
 
 
-def weighted_huber(pred, target, w_oop, w_ip, delta: float = 0.05):
-    """Huber on cfv, weighted by range weight (weight 0 contributes nothing). pred (n,2,1326)."""
+def weighted_huber(pred, target, w_oop, w_ip, delta: float = 0.05, zero_sum: float = 0.0):
+    """Huber on cfv, weighted by range weight (weight 0 contributes nothing). pred (n,2,1326).
+
+    zero_sum > 0 adds zero_sum * mean((range-weighted mean cfv of OOP + of IP - 1)^2): the two players share one
+    pot, so their expected values must add up to 1 (measured on the data: 1.001, std 0.013).
+    """
     w = torch.stack([w_oop, w_ip], 1)
     err = torch.nn.functional.huber_loss(pred, target, reduction="none", delta=delta)
-    return (err * w).sum() / w.sum().clamp_min(1e-9)
+    loss = (err * w).sum() / w.sum().clamp_min(1e-9)
+    if zero_sum > 0:
+        mean_cfv = (pred * w).sum(2) / w.sum(2).clamp_min(1e-9)                   # (n, 2)
+        loss = loss + zero_sum * ((mean_cfv.sum(1) - 1.0) ** 2).mean()
+    return loss
 
 
 def batch_tensors(d: Data, idx, aug_rng=None):
@@ -71,7 +79,7 @@ def evaluate(model, d: Data, idx) -> dict:
 
 def train(d: Data, split: dict, kind: str = "resmlp", model_kw: dict | None = None, epochs: int = 30,
           bs: int = 64, lr: float = 1e-3, wd: float = 1e-4, patience: int = 6, seed: int = 0,
-          frac: float = 1.0, augment_suits: bool = True, ckpt: str | None = None, log=print) -> dict:
+          frac: float = 1.0, augment_suits: bool = True, zero_sum: float = 0.0, ckpt: str | None = None, log=print) -> dict:
     seed_all(seed)
     model_kw = dict(model_kw or {})
     if kind == "resmlp":
@@ -93,7 +101,7 @@ def train(d: Data, split: dict, kind: str = "resmlp", model_kw: dict | None = No
         for s in range(0, len(order) - bs + 1, bs):
             x, y, wo, wi = batch_tensors(d, order[s: s + bs], rng if augment_suits else None)
             x, y, wo, wi = (t.to(DEVICE, non_blocking=True) for t in (x, y, wo, wi))
-            loss = weighted_huber(model(x), y, wo, wi)
+            loss = weighted_huber(model(x), y, wo, wi, zero_sum=zero_sum)
             opt.zero_grad(set_to_none=True)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)

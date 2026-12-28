@@ -117,3 +117,28 @@ def test_decision_metrics_basic():
     m = metrics([wrong])
     assert m["decision_agreement"] == 0.5
     assert abs(m["regret_pct_pot"] - 100 * (3.0 / 10) / 4) < 1e-9     # lost the +2 call and paid -1 for a bad call
+
+
+def test_zero_sum_loss_term():
+    from model.train import weighted_huber
+    pred = torch.full((1, 2, 1326), 0.5)
+    tgt = pred.clone()
+    w = torch.ones(1, 1326)
+    assert weighted_huber(pred, tgt, w, w, zero_sum=1.0).item() == 0.0          # 0.5 + 0.5 = 1: nothing to punish
+    assert abs(weighted_huber(pred + 0.1, pred + 0.1, w, w, zero_sum=1.0).item() - 0.04) < 1e-6   # sums to 1.2
+
+
+def test_combo_net_shapes_and_export(tmp_path):
+    from export.export import export
+    from export.verify import verify
+    from model.nets import build
+    from poker_notation import NUM_COMBOS
+    m = build("combo", d=16, blocks=2)
+    x = torch.zeros(2, IN_DIM)
+    x[:, [0, 5, 10, 20, 30]] = 1
+    x[:, 52 + 10:] = torch.rand(2, 2 * NUM_COMBOS)
+    assert m(x).shape == (2, 2, NUM_COMBOS) and torch.isfinite(m(x)).all()
+    ck = tmp_path / "c.pt"
+    torch.save({"state": m.state_dict(), "kind": "combo", "model_kw": {"d": 16, "blocks": 2}, "seed": 0, "epoch": 1}, ck)
+    export(str(ck), str(tmp_path / "out"))
+    assert verify(str(ck), str(tmp_path / "out"), n=2)["ok"]

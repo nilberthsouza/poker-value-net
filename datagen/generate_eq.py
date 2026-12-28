@@ -76,13 +76,14 @@ def make_shard(args: tuple) -> dict:
         z = np.load(path)
         return {"shard": shard, "path": path.name, "n": int(z["pot"].shape[0]), "failed": -1, "resumed": True}
     rng = random.Random(f"eq-{seed}-{shard}")
-    solver = EngineSolver(**kw)
+    fracs = kw.get("fracs")
+    solver = EngineSolver(**{k: v for k, v in kw.items() if k != "fracs"})
     rows, failed, t = [], 0, 0
     while len(rows) < per_shard:
         stratum = STRATUM_NAMES[(shard * 1000 + t) % len(STRATUM_NAMES)]
         t += 1
         turn = sample_spot(rng, stratum, "turn")
-        f = rng.choice(BET_FRACS)
+        f = rng.choice(fracs or BET_FRACS)
         turn["bet_sizes"] = [f]
         try:
             sol = solve_turn_ranges(kw["exe"], turn)
@@ -109,13 +110,15 @@ def main(argv=None) -> int:
     ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--engine", default=os.environ.get("GTOADVISOR_ENGINE"))
     ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--fracs", type=float, nargs="+", default=None, help="turn bet fractions to sample (default 0.33 0.5 0.66 1.0)")
     a = ap.parse_args(argv)
     if not a.engine:
         ap.error("--engine or GTOADVISOR_ENGINE is required")
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     kw = {"exe": a.engine, "iterations": 1000, "target_pct": 0.5, "seed": a.seed, "threads": 1}
-    jobs = [(str(out), s, a.per_shard, a.seed, kw) for s in range(-(-a.n // a.per_shard))]
+    mk = dict(kw, fracs=a.fracs)  # `fracs` is for make_shard only, not for EngineSolver
+    jobs = [(str(out), s, a.per_shard, a.seed, mk) for s in range(-(-a.n // a.per_shard))]
     t0, res = time.time(), []
     with mp.Pool(a.workers) as pool:
         for r in pool.imap_unordered(make_shard, jobs):

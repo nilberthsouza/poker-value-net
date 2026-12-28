@@ -1,0 +1,282 @@
+{
+  "n_turn_spots": 600,
+  "seed": 777,
+  "models": {
+    "v0.2": {
+      "overall": {
+        "decision_agreement": 0.8590372870619517,
+        "regret_pct_pot": 0.7935399036315299,
+        "always_call_regret_pct_pot": 5.720794554390094,
+        "always_fold_regret_pct_pot": 42.022845247335546,
+        "call_value_mae_pct_pot": 15.068661323733668
+      },
+      "by_bet_fraction": {
+        "0.33": {
+          "n": 190,
+          "decision_agreement": 0.9147993766063853,
+          "regret_pct_pot": 0.20223372487069655,
+          "always_call_regret_pct_pot": 2.3771325683848015,
+          "always_fold_regret_pct_pot": 45.41460880762827,
+          "call_value_mae_pct_pot": 9.16767280483783
+        },
+        "0.5": {
+          "n": 150,
+          "decision_agreement": 0.8676620327295221,
+          "regret_pct_pot": 0.5313239946833483,
+          "always_call_regret_pct_pot": 4.883896993791973,
+          "always_fold_regret_pct_pot": 43.129337454230296,
+          "call_value_mae_pct_pot": 12.71847151441301
+        },
+        "0.66": {
+          "n": 137,
+          "decision_agreement": 0.8286981759326655,
+          "regret_pct_pot": 1.1451244214093859,
+          "always_call_regret_pct_pot": 6.562221063034455,
+          "always_fold_regret_pct_pot": 40.59563376174403,
+          "call_value_mae_pct_pot": 18.17397936541049
+        },
+        "1.0": {
+          "n": 123,
+          "decision_agreement": 0.8051944852979502,
+          "regret_pct_pot": 1.5317150347709028,
+          "always_call_regret_pct_pot": 10.420153731647702,
+          "always_fold_regret_pct_pot": 37.595684492480956,
+          "call_value_mae_pct_pot": 22.573739650650893
+        }
+      },
+      "by_spr_after": {
+        "<1.5": {
+          "n": 292,
+          "decision_agreement": 0.8531872836396311,
+          "regret_pct_pot": 0.8127218922741144,
+          "always_call_regret_pct_pot": 4.878445171520527,
+          "always_fold_regret_pct_pot": 43.12203499009711,
+          "call_value_mae_pct_pot": 14.536086934710452
+        },
+        "1.5-4": {
+          "n": 275,
+          "decision_agreement": 0.8586591559862126,
+          "regret_pct_pot": 0.8434907753950698,
+          "always_call_regret_pct_pot": 6.622858307046337,
+          "always_fold_regret_pct_pot": 40.643249106155956,
+          "call_value_mae_pct_pot": 16.227648792158497
+        },
+        ">4": {
+          "n": 33,
+          "decision_agreement": 0.9187939893214699,
+          "regret_pct_pot": 0.20419885760875164,
+          "always_call_regret_pct_pot": 6.60024365147343,
+          "always_fold_regret_pct_pot": 42.51055307887523,
+          "call_value_mae_pct_pot": 10.870555659567627
+        }
+      }
+    },
+    "v0.3": {
+      "overall": {
+        "decision_agreement": 0.899094908386796,
+        "regret_pct_pot": 0.24079218411320705,
+        "always_call_regret_pct_pot": 5.720794554390094,
+        "always_fold_regret_pct_pot": 42.022845247335546,
+        "call_value_mae_pct_pot": 7.472960316845381
+      },
+      "by_bet_fraction": {
+        "0.33": {
+          "n": 190,
+          "decision_agreement": 0.9299120199275388,
+          "regret_pct_pot": 0.06673441612119715,
+          "always_call_regret_pct_pot": 2.3771325683848015,
+          "always_fold_regret_pct_pot": 45.41460880762827,
+          "call_value_mae_pct_pot": 4.386713572329107
+        },
+        "0.5": {
+          "n": 150,
+          "decision_agreement": 0.9051618845666211,
+          "regret_pct_pot": 0.19181413042452136,
+          "always_call_regret_pct_pot": 4.883896993791973,
+          "always_fold_regret_pct_pot": 43.129337454230296,
+          "call_value_mae_pct_pot": 6.622931460338191
+        },
+        "0.66": {
+          "n": 137,
+          "decision_agreement": 0.8895439572656947,
+          "regret_pct_pot": 0.24341417884153962,
+          "always_call_regret_pct_pot": 6.562221063034455,
+          "always_fold_regret_pct_pot": 40.59563376174403,
+          "call_value_mae_pct_pot": 8.37364109122849
+        },
+        "1.0": {
+          "n": 123,
+          "decision_agreement": 0.8597288686725395,
+          "regret_pct_pot": 0.5378999315547367,
+          "always_call_regret_pct_pot": 10.420153731647702,
+          "always_fold_regret_pct_pot": 37.595684492480956,
+          "call_value_mae_pct_pot": 11.762775465402136
+        }
+      },
+      "by_spr_after": {
+        "<1.5": {
+          "n": 292,
+          "decision_agreement": 0.8961005363227611,
+          "regret_pct_pot": 0.21325561268262944,
+          "always_call_regret_pct_pot": 4.878445171520527,
+          "always_fold_regret_pct_pot": 43.12203499009711,
+          "call_value_mae_pct_pot": 6.888283126307636
+        },
+        "1.5-4": {
+          "n": 275,
+          "decision_agreement": 0.8975928506789529,
+          "regret_pct_pot": 0.29340425649843693,
+          "always_call_regret_pct_pot": 6.622858307046337,
+          "always_fold_regret_pct_pot": 40.643249106155956,
+          "call_value_mae_pct_pot": 8.189730083028111
+        },
+        ">4": {
+          "n": 33,
+          "decision_agreement": 0.9402496624923773,
+          "regret_pct_pot": 0.08279172274730656,
+          "always_call_regret_pct_pot": 6.60024365147343,
+          "always_fold_regret_pct_pot": 42.51055307887523,
+          "call_value_mae_pct_pot": 7.351322532195965
+        }
+      }
+    },
+    "phase2_mlp_big_bets": {
+      "overall": {
+        "decision_agreement": 0.8988372090176336,
+        "regret_pct_pot": 0.24285169898060763,
+        "always_call_regret_pct_pot": 5.720794554390094,
+        "always_fold_regret_pct_pot": 42.022845247335546,
+        "call_value_mae_pct_pot": 7.248906406764004
+      },
+      "by_bet_fraction": {
+        "0.33": {
+          "n": 190,
+          "decision_agreement": 0.9268887118765474,
+          "regret_pct_pot": 0.0817443765337202,
+          "always_call_regret_pct_pot": 2.3771325683848015,
+          "always_fold_regret_pct_pot": 45.41460880762827,
+          "call_value_mae_pct_pot": 4.27815044213419
+        },
+        "0.5": {
+          "n": 150,
+          "decision_agreement": 0.9043081758756587,
+          "regret_pct_pot": 0.1938865337870036,
+          "always_call_regret_pct_pot": 4.883896993791973,
+          "always_fold_regret_pct_pot": 43.129337454230296,
+          "call_value_mae_pct_pot": 6.426952015591841
+        },
+        "0.66": {
+          "n": 137,
+          "decision_agreement": 0.8930311875921221,
+          "regret_pct_pot": 0.2395095791837442,
+          "always_call_regret_pct_pot": 6.562221063034455,
+          "always_fold_regret_pct_pot": 40.59563376174403,
+          "call_value_mae_pct_pot": 8.082718948865425
+        },
+        "1.0": {
+          "n": 123,
+          "decision_agreement": 0.8598304681555269,
+          "regret_pct_pot": 0.5285817812814669,
+          "always_call_regret_pct_pot": 10.420153731647702,
+          "always_fold_regret_pct_pot": 37.595684492480956,
+          "call_value_mae_pct_pot": 11.41972110356729
+        }
+      },
+      "by_spr_after": {
+        "<1.5": {
+          "n": 292,
+          "decision_agreement": 0.8950505782591947,
+          "regret_pct_pot": 0.22338161564183692,
+          "always_call_regret_pct_pot": 4.878445171520527,
+          "always_fold_regret_pct_pot": 43.12203499009711,
+          "call_value_mae_pct_pot": 6.674728009944354
+        },
+        "1.5-4": {
+          "n": 275,
+          "decision_agreement": 0.8985076854641498,
+          "regret_pct_pot": 0.2895528662264538,
+          "always_call_regret_pct_pot": 6.622858307046337,
+          "always_fold_regret_pct_pot": 40.643249106155956,
+          "call_value_mae_pct_pot": 7.946824182701113
+        },
+        ">4": {
+          "n": 33,
+          "decision_agreement": 0.9382015159588012,
+          "regret_pct_pot": 0.05440225036469278,
+          "always_call_regret_pct_pot": 6.60024365147343,
+          "always_fold_regret_pct_pot": 42.51055307887523,
+          "call_value_mae_pct_pot": 7.177758840291269
+        }
+      }
+    },
+    "v0.4": {
+      "overall": {
+        "decision_agreement": 0.9252208031441981,
+        "regret_pct_pot": 0.09728262857285407,
+        "always_call_regret_pct_pot": 5.720794554390094,
+        "always_fold_regret_pct_pot": 42.022845247335546,
+        "call_value_mae_pct_pot": 4.392819410074639
+      },
+      "by_bet_fraction": {
+        "0.33": {
+          "n": 190,
+          "decision_agreement": 0.9388882395236336,
+          "regret_pct_pot": 0.03871090991436768,
+          "always_call_regret_pct_pot": 2.3771325683848015,
+          "always_fold_regret_pct_pot": 45.41460880762827,
+          "call_value_mae_pct_pot": 2.3973093511832277
+        },
+        "0.5": {
+          "n": 150,
+          "decision_agreement": 0.9330114676368811,
+          "regret_pct_pot": 0.06415997106122194,
+          "always_call_regret_pct_pot": 4.883896993791973,
+          "always_fold_regret_pct_pot": 43.129337454230296,
+          "call_value_mae_pct_pot": 3.94938339356526
+        },
+        "0.66": {
+          "n": 137,
+          "decision_agreement": 0.9144359030705765,
+          "regret_pct_pot": 0.09840751876384425,
+          "always_call_regret_pct_pot": 6.562221063034455,
+          "always_fold_regret_pct_pot": 40.59563376174403,
+          "call_value_mae_pct_pot": 4.8585934871486405
+        },
+        "1.0": {
+          "n": 123,
+          "decision_agreement": 0.9091029910391428,
+          "regret_pct_pot": 0.21654596861573366,
+          "always_call_regret_pct_pot": 10.420153731647702,
+          "always_fold_regret_pct_pot": 37.595684492480956,
+          "call_value_mae_pct_pot": 7.172329571398202
+        }
+      },
+      "by_spr_after": {
+        "<1.5": {
+          "n": 292,
+          "decision_agreement": 0.9205751738490907,
+          "regret_pct_pot": 0.11126102116760278,
+          "always_call_regret_pct_pot": 4.878445171520527,
+          "always_fold_regret_pct_pot": 43.12203499009711,
+          "call_value_mae_pct_pot": 3.620441880534989
+        },
+        "1.5-4": {
+          "n": 275,
+          "decision_agreement": 0.9276391966283815,
+          "regret_pct_pot": 0.08970843491141167,
+          "always_call_regret_pct_pot": 6.622858307046337,
+          "always_fold_regret_pct_pot": 40.643249106155956,
+          "call_value_mae_pct_pot": 5.140777100843605
+        },
+        ">4": {
+          "n": 33,
+          "decision_agreement": 0.9507184223893927,
+          "regret_pct_pot": 0.0229638947691634,
+          "always_call_regret_pct_pot": 6.60024365147343,
+          "always_fold_regret_pct_pot": 42.51055307887523,
+          "call_value_mae_pct_pot": 5.838640430332177
+        }
+      }
+    }
+  }
+}

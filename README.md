@@ -81,6 +81,24 @@ because equilibrium ranges are narrow and polarised, unlike the random ones:
 | goal | >92% | <0.3% | <8% |
 | reference: always call / always fold | - | 5.7% / 41.6% | - |
 
+The table above is the 200-spot test. The same models on **600 new spots** (seed 777, never trained on; standard error ~1.1-1.4 points):
+
+| model | same decision | EV lost | call-value error |
+|---|---|---|---|
+| v0.2 | 85.9% | 0.79% of pot | 15.1% |
+| v0.3 | 89.9% | 0.24% | 7.5% |
+| v0.3 architecture + 10k large-bet spots | 89.9% | 0.24% | 7.3% |
+| **per-combo network (checkpoint v0.4)** | **92.5%** | **0.10%** | **4.4%** |
+| goal | >92% | <0.3% | <8% |
+
+Checkpoint v0.4 (`checkpoints/v0.4/`, weights not in git, 6 MB) runs one small network on each of the 1326 combos and
+shares information through pooling under each range (`model/nets.py: ComboNet`, 0.96M parameters, a tenth of v0.3).
+Value error on the mixed test set: 1.06% (hard set 1.24%). All three decision goals are met by the point estimate;
+same-decision agreement is 92.5% +/- 1.1, so it is above the goal but not by a wide margin. Pot-size bets improved the
+most (84% -> 91% same decision). Adding large-bet data to the old network changed almost nothing: the gain is from the
+architecture. A zero-sum loss term (`--zero-sum`) was tried and not used (it slowed training). Full-tree
+exploitability is still not measured; this is not a solver.
+
 By bet size (0.33 / 0.5 / 0.66 / 1.0 pot), checkpoint v0.3: 93 / 92 / 91 / 84% same decision, 0.07 / 0.16 / 0.18 / 0.65% EV
 lost, 4.2 / 6.4 / 8.0 / 11.9% call-value error (v0.2: 92 / 88 / 86 / 80% and 8.1 / 11.7 / 17.1 / 24.6%).
 Checkpoint v0.3 (`checkpoints/v0.3/`, weights not in git) feeds the net, per combo, hand-strength percentile, equity
@@ -150,7 +168,15 @@ também com ranges de equilíbrio do turn (`datagen/generate_eq.py`) e com 132 m
 blockers; checkpoint v0.3, `checkpoints/v0.3/`), chegou a **91% de decisões iguais, 0,24% do pot perdido e 7,1% de erro
 no valor de pagar** (meta: mais de 92%, menos de 0,3% e menos de 8%; sempre pagar perde 5,7%, sempre desistir 41,6%). Apostas pequenas
 (0,33 pot) ficam em 93%, apostas de 1 pot em 84%. **Ainda não é preciso o bastante para substituir um solver**, e a
-exploitability da árvore completa **não foi medida**. Próximo passo: arquitetura por combo e mais dados com apostas grandes.
+exploitability da árvore completa **não foi medida**.
+
+**Checkpoint v0.4 (`checkpoints/v0.4/`):** uma rede pequena aplicada a cada um dos 1326 combos, com troca de informação por
+pooling sob cada range (`ComboNet`, 0,96 milhão de parâmetros, um décimo do v0.3), mais 10 mil spots com apostas grandes.
+Em **600 spots novos** (semente 777, nunca usados no treino): **92,5% de decisões iguais (±1,1), 0,10% do pot perdido e 4,4% de erro
+no valor de pagar**, contra 89,9% / 0,24% / 7,5% do v0.3 e 85,9% / 0,79% / 15,1% do v0.2. As três metas foram atingidas pela
+estimativa pontual; os 92,5% estão acima dos 92%, mas sem folga grande. Apostas de 1 pot subiram de 86% para 91%. Só acrescentar
+dados de aposta grande à rede antiga não mudou quase nada: o ganho vem da arquitetura. A perda de soma zero foi testada e
+não usada (atrasou o treino). Continua **não sendo um solver**, e a exploitability da árvore completa não foi medida.
 
 **Integração:** use o ONNX (`export/artifacts/model.onnx`) com `onnxruntime` em Python
 (`export/infer.py`), `onnxruntime-web` em JavaScript ou o crate `ort` em Rust (o gto-advisor é

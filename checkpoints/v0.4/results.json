@@ -1,0 +1,31 @@
+{
+  "test": {
+    "wmae_pct_pot": 1.0624977350234985,
+    "n": 9995,
+    "wrmse_pct_pot": 2.6196954250335693,
+    "by_stratum": {
+      "ace_high": 1.057222843170166,
+      "connected": 1.3642910718917847,
+      "dry_low": 0.9551493525505066,
+      "dry_rainbow_high": 1.0676028728485107,
+      "flush_possible": 1.1723352670669556,
+      "four_or_five_flush": 1.132879614830017,
+      "paired": 1.2408959865570068,
+      "two_pair_or_trips": 1.4197683334350586
+    }
+  },
+  "hard": {
+    "wmae_pct_pot": 1.2440078258514404,
+    "n": 5959,
+    "wrmse_pct_pot": 2.447645425796509,
+    "by_stratum": {
+      "four_or_five_flush": 1.0458307266235352,
+      "two_pair_or_trips": 1.5519459247589111
+    }
+  },
+  "val_best": 1.03964102268219,
+  "params": 958466,
+  "n_train": 86565,
+  "seconds": 7649.26,
+  "note": "copied from the training log (per-epoch history not saved in this copy); Colab T4"
+}

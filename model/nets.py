@@ -71,5 +71,44 @@ class CardAttn(nn.Module):
         return self.head(tok).transpose(1, 2)                            # (n, 2, 1326)
 
 
+class ComboNet(nn.Module):
+    """Shared weights over the 1326 combos plus range-level pooling (DeepSets style).
+
+    Each combo is a token: hand features (strength, equities, blockers), its weight in both ranges and its two
+    cards. Each block pools the tokens under the OOP range, the IP range and all valid combos, turns the pools
+    into a context vector and adds it back to every token. The same layers run on every combo, so what is learned
+    about one combo transfers to the others; size does not grow with the number of combos.
+    """
+    def __init__(self, d: int = 128, blocks: int = 4):
+        super().__init__()
+        hi, lo = zip(*(index_to_cards(i) for i in range(NUM_COMBOS)))
+        self.register_buffer("hi", torch.tensor(hi), persistent=False)
+        self.register_buffer("lo", torch.tensor(lo), persistent=False)
+        self.hand = HandFeatures(N_SCALAR)
+        self.card = nn.Embedding(52, d)
+        self.tok_in = nn.Linear(N_HAND_FEATURES + 2, d)
+        self.ctx_in = nn.Sequential(nn.Linear(52 + N_SCALAR, d), nn.GELU(), nn.Linear(d, d))
+        self.pool = nn.ModuleList([nn.Sequential(nn.LayerNorm(4 * d), nn.Linear(4 * d, 2 * d), nn.GELU(),
+                                                 nn.Linear(2 * d, d)) for _ in range(blocks)])
+        self.mlp = nn.ModuleList([ResBlock(d) for _ in range(blocks)])
+        self.head = nn.Sequential(nn.LayerNorm(d), nn.Linear(d, 2))
+
+    def forward(self, x):
+        n = x.shape[0]
+        hf = self.hand(x).view(n, N_HAND_FEATURES, NUM_COMBOS).transpose(1, 2)     # (n, 1326, 5)
+        w = x[:, 52 + N_SCALAR:].view(n, 2, NUM_COMBOS).transpose(1, 2)            # (n, 1326, 2)
+        ctx = self.ctx_in(x[:, : 52 + N_SCALAR])                                   # (n, d)
+        tok = self.tok_in(torch.cat([hf, w], -1)) + (self.card(self.hi) + self.card(self.lo)).unsqueeze(0)
+        tok = tok + ctx.unsqueeze(1)
+        valid = (hf[..., 0:1] > 0).to(x.dtype) + (hf[..., 1:2] > 0).to(x.dtype)    # combos off the board
+        masks = torch.cat([w, valid.clamp(max=1.0)], -1)                          # (n, 1326, 3)
+        masks = masks / masks.sum(1, keepdim=True).clamp_min(1e-6)
+        for pool, mlp in zip(self.pool, self.mlp):
+            pooled = torch.einsum("nck,ncd->nkd", masks, tok).flatten(1)           # (n, 3d)
+            g = pool(torch.cat([pooled, ctx], -1))                                  # (n, d)
+            tok = mlp(tok + g.unsqueeze(1))
+        return self.head(tok).transpose(1, 2)                                      # (n, 2, 1326)
+
+
 def build(kind: str, **kw) -> nn.Module:
-    return {"resmlp": ResMLP, "attn": CardAttn}[kind](**kw)
+    return {"resmlp": ResMLP, "attn": CardAttn, "combo": ComboNet}[kind](**kw)

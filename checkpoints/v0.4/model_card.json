@@ -1,0 +1,166 @@
+{
+  "spec_version": "1.0",
+  "combo_order": {
+    "rule": "index = hi*(hi-1)//2 + lo over card index rank*4+suit",
+    "sha256": "5fe507952d30af8350dd11d05cb17b5d2ee41d1638caaea36df90cf2a4cc60e7",
+    "table": "schemas/combos.json"
+  },
+  "architecture": {
+    "kind": "combo",
+    "d": 128,
+    "blocks": 4,
+    "hand": true,
+    "params": 958466,
+    "note": "one token per combo (hand features, its weight in each range, its two cards); DeepSets pooling under the OOP, IP and valid-combo masks every block; weights shared across the 1326 combos"
+  },
+  "inputs": [
+    {
+      "name": "features",
+      "shape": [
+        "batch",
+        2714
+      ],
+      "dtype": "float32",
+      "layout": "[0:52] board multi-hot (card index); [52:62] scalars [ln(pot)/4, ln(1+stack)/5, ln(max(spr,1e-3))/2, 1/(1+spr), n_bets/4, n_board_cards/5] then 4 bet-size fractions (0 padded); then range_oop (1326) and range_ip (1326) weights as in the spec; see export/infer.py spot_to_features"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "cfv",
+      "shape": [
+        "batch",
+        2,
+        1326
+      ],
+      "dtype": "float32",
+      "meaning": "[:,0] cfv_oop, [:,1] cfv_ip per combo, fractions of the pot; ignore combos whose range weight is 0"
+    }
+  ],
+  "normalization": {
+    "pot_unit": "bb",
+    "values": "fraction of pot",
+    "ranges": "weights, not normalised",
+    "street": "river only in this version"
+  },
+  "metrics": {
+    "test": {
+      "wmae_pct_pot": 1.0624977350234985,
+      "n": 9995,
+      "wrmse_pct_pot": 2.6196954250335693,
+      "by_stratum": {
+        "ace_high": 1.057222843170166,
+        "connected": 1.3642910718917847,
+        "dry_low": 0.9551493525505066,
+        "dry_rainbow_high": 1.0676028728485107,
+        "flush_possible": 1.1723352670669556,
+        "four_or_five_flush": 1.132879614830017,
+        "paired": 1.2408959865570068,
+        "two_pair_or_trips": 1.4197683334350586
+      }
+    },
+    "hard": {
+      "wmae_pct_pot": 1.2440078258514404,
+      "n": 5959,
+      "wrmse_pct_pot": 2.447645425796509,
+      "by_stratum": {
+        "four_or_five_flush": 1.0458307266235352,
+        "two_pair_or_trips": 1.5519459247589111
+      }
+    },
+    "val_best": 1.03964102268219
+  },
+  "training": {
+    "seed": 0,
+    "best_epoch": 40,
+    "n_train": 86565,
+    "zero_sum_weight": 0.0,
+    "dataset": {
+      "river_eq": "32000 spots, turn-equilibrium ranges (datagen.generate_eq, seed 7)",
+      "river_proto": "100000 spots, random ranges (datagen.generate, seed 1)",
+      "river_big": "10000 spots, turn-equilibrium ranges with 0.66 and 1.0 pot turn bets (datagen.generate_eq --fracs 0.66 1.0, seed 11)",
+      "total": "142000 spots; split by board: train 86565, val 10024, test 9995, hard 5959"
+    },
+    "trained_on": "Colab T4, 40 epochs, batch 128, 7649 s"
+  },
+  "decision_impact": {
+    "tool": "tools/decision_impact.py",
+    "n_turn_spots": 600,
+    "seed": 777,
+    "engine_as_truth": true,
+    "overall": {
+      "decision_agreement": 0.9252208031441981,
+      "regret_pct_pot": 0.09728262857285407,
+      "always_call_regret_pct_pot": 5.720794554390094,
+      "always_fold_regret_pct_pot": 42.022845247335546,
+      "call_value_mae_pct_pot": 4.392819410074639
+    },
+    "by_bet_fraction": {
+      "0.33": {
+        "n": 190,
+        "decision_agreement": 0.9388882395236336,
+        "regret_pct_pot": 0.03871090991436768,
+        "always_call_regret_pct_pot": 2.3771325683848015,
+        "always_fold_regret_pct_pot": 45.41460880762827,
+        "call_value_mae_pct_pot": 2.3973093511832277
+      },
+      "0.5": {
+        "n": 150,
+        "decision_agreement": 0.9330114676368811,
+        "regret_pct_pot": 0.06415997106122194,
+        "always_call_regret_pct_pot": 4.883896993791973,
+        "always_fold_regret_pct_pot": 43.129337454230296,
+        "call_value_mae_pct_pot": 3.94938339356526
+      },
+      "0.66": {
+        "n": 137,
+        "decision_agreement": 0.9144359030705765,
+        "regret_pct_pot": 0.09840751876384425,
+        "always_call_regret_pct_pot": 6.562221063034455,
+        "always_fold_regret_pct_pot": 40.59563376174403,
+        "call_value_mae_pct_pot": 4.8585934871486405
+      },
+      "1.0": {
+        "n": 123,
+        "decision_agreement": 0.9091029910391428,
+        "regret_pct_pot": 0.21654596861573366,
+        "always_call_regret_pct_pot": 10.420153731647702,
+        "always_fold_regret_pct_pot": 37.595684492480956,
+        "call_value_mae_pct_pot": 7.172329571398202
+      }
+    },
+    "by_spr_after": {
+      "<1.5": {
+        "n": 292,
+        "decision_agreement": 0.9205751738490907,
+        "regret_pct_pot": 0.11126102116760278,
+        "always_call_regret_pct_pot": 4.878445171520527,
+        "always_fold_regret_pct_pot": 43.12203499009711,
+        "call_value_mae_pct_pot": 3.620441880534989
+      },
+      "1.5-4": {
+        "n": 275,
+        "decision_agreement": 0.9276391966283815,
+        "regret_pct_pot": 0.08970843491141167,
+        "always_call_regret_pct_pot": 6.622858307046337,
+        "always_fold_regret_pct_pot": 40.643249106155956,
+        "call_value_mae_pct_pot": 5.140777100843605
+      },
+      ">4": {
+        "n": 33,
+        "decision_agreement": 0.9507184223893927,
+        "regret_pct_pot": 0.0229638947691634,
+        "always_call_regret_pct_pot": 6.60024365147343,
+        "always_fold_regret_pct_pot": 42.51055307887523,
+        "call_value_mae_pct_pot": 5.838640430332177
+      }
+    }
+  },
+  "warning": "Approximates solver output; it is not a solver and not a guarantee of optimal play.",
+  "limitations": [
+    "River only, heads-up, no rake. Needs the 5-card board; the hand features are computed inside the model.",
+    "Decision test covers only IP call/fold against one bet on 600 turn spots; full-tree exploitability is NOT measured.",
+    "Agreement 92.5% has a standard error of about 1.1 points: the goal (>92%) is met by the point estimate, not by a wide margin.",
+    "Pot-size bets remain the weakest bucket (91% same decision, 7.2% call-value error, n=123).",
+    "ONNX inference builds (spots, 1326, 1326) tensors: run it in blocks of 1-2 spots (export.infer.run_chunked)."
+  ]
+}

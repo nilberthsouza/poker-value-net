@@ -1,0 +1,70 @@
+{
+  "n_spots": 600,
+  "overall": {
+    "decision_agreement": 0.9252208031441981,
+    "regret_pct_pot": 0.09728262857285407,
+    "always_call_regret_pct_pot": 5.720794554390094,
+    "always_fold_regret_pct_pot": 42.022845247335546,
+    "call_value_mae_pct_pot": 4.392819410074639
+  },
+  "by_bet_fraction": {
+    "0.33": {
+      "n": 190,
+      "decision_agreement": 0.9388882395236336,
+      "regret_pct_pot": 0.03871090991436768,
+      "always_call_regret_pct_pot": 2.3771325683848015,
+      "always_fold_regret_pct_pot": 45.41460880762827,
+      "call_value_mae_pct_pot": 2.3973093511832277
+    },
+    "0.5": {
+      "n": 150,
+      "decision_agreement": 0.9330114676368811,
+      "regret_pct_pot": 0.06415997106122194,
+      "always_call_regret_pct_pot": 4.883896993791973,
+      "always_fold_regret_pct_pot": 43.129337454230296,
+      "call_value_mae_pct_pot": 3.94938339356526
+    },
+    "0.66": {
+      "n": 137,
+      "decision_agreement": 0.9144359030705765,
+      "regret_pct_pot": 0.09840751876384425,
+      "always_call_regret_pct_pot": 6.562221063034455,
+      "always_fold_regret_pct_pot": 40.59563376174403,
+      "call_value_mae_pct_pot": 4.8585934871486405
+    },
+    "1.0": {
+      "n": 123,
+      "decision_agreement": 0.9091029910391428,
+      "regret_pct_pot": 0.21654596861573366,
+      "always_call_regret_pct_pot": 10.420153731647702,
+      "always_fold_regret_pct_pot": 37.595684492480956,
+      "call_value_mae_pct_pot": 7.172329571398202
+    }
+  },
+  "by_spr_after": {
+    "<1.5": {
+      "n": 292,
+      "decision_agreement": 0.9205751738490907,
+      "regret_pct_pot": 0.11126102116760278,
+      "always_call_regret_pct_pot": 4.878445171520527,
+      "always_fold_regret_pct_pot": 43.12203499009711,
+      "call_value_mae_pct_pot": 3.620441880534989
+    },
+    "1.5-4": {
+      "n": 275,
+      "decision_agreement": 0.9276391966283815,
+      "regret_pct_pot": 0.08970843491141167,
+      "always_call_regret_pct_pot": 6.622858307046337,
+      "always_fold_regret_pct_pot": 40.643249106155956,
+      "call_value_mae_pct_pot": 5.140777100843605
+    },
+    ">4": {
+      "n": 33,
+      "decision_agreement": 0.9507184223893927,
+      "regret_pct_pot": 0.0229638947691634,
+      "always_call_regret_pct_pot": 6.60024365147343,
+      "always_fold_regret_pct_pot": 42.51055307887523,
+      "call_value_mae_pct_pot": 5.838640430332177
+    }
+  }
+}

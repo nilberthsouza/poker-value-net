@@ -16,13 +16,14 @@ import math
 import os
 import random
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import numpy as np
 
-from adapters.gto_advisor import default_engine_path, solve_turn_ranges
+from adapters.gto_advisor import EngineError, default_engine_path, solve_turn_ranges
 from datagen.sampling import STRATA, sample_spot
 from export.infer import run_chunked, spot_to_features
 from poker_notation import combo_to_index, index_to_cards, card_to_index
@@ -32,7 +33,15 @@ _CARDS = [set(index_to_cards(i)) for i in range(1326)]
 
 
 def solve_turn(exe: str, spot: dict) -> dict | None:
-    sol = solve_turn_ranges(exe, spot)
+    sol = None
+    for attempt in range(4):          # the engine can die when the machine runs out of memory: wait and retry
+        try:
+            sol = solve_turn_ranges(exe, spot)
+            break
+        except EngineError:
+            if attempt == 3:
+                raise
+            time.sleep(10 * (attempt + 1))
     if sol is None:
         return None
     return {k: (np.asarray(v) if isinstance(v, list) else v) for k, v in sol.items()}
@@ -108,7 +117,15 @@ def main(argv=None):
         w = np.asarray(spot["range_ip"], dtype=float)   # IP hands that reach the decision
         if w.sum() <= 0:
             continue
-        v = net_call_value(sess, spot, sol)
+        v = None
+        for attempt in range(4):      # same for the network: a starved machine can fail small allocations
+            try:
+                v = net_call_value(sess, spot, sol)
+                break
+            except (MemoryError, RuntimeError):
+                if attempt == 3:
+                    raise
+                time.sleep(10 * (attempt + 1))
         rows.append({"w": w, "true": sol["ev_call"], "net": v, "pot": spot["pot"]})
         per.append({"stratum": _stratum(spot), "frac": f, "spr_after": spr2})
         if len(rows) % 20 == 0:
