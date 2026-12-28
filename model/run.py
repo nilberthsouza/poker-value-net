@@ -30,6 +30,7 @@ def main(argv=None):
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--epochs", type=int, default=30)
     ap.add_argument("--kind", default="resmlp")
+    ap.add_argument("--bs", type=int, default=64)
     ap.add_argument("--subset", type=int, default=1500, help="train spots for `compare`")
     a = ap.parse_args(argv)
     out = Path(a.out)
@@ -45,7 +46,7 @@ def main(argv=None):
         (out / "arch_compare.json").write_text(json.dumps(res, indent=2))
         print(json.dumps(res, indent=2))
     elif a.cmd == "train":
-        r = train(d, sp, kind=a.kind, epochs=a.epochs, seed=a.seed, ckpt=str(out / "best.pt"))
+        r = train(d, sp, kind=a.kind, epochs=a.epochs, seed=a.seed, bs=a.bs, ckpt=str(out / "best.pt"))
         res = {"test": evaluate(r["model"], d, sp["test"]), "hard": evaluate(r["model"], d, sp["hard"])
                if len(sp["hard"]) else None, "val_best": r["best_val"], "params": r["params"],
                "n_train": r["n_train"], "seconds": r["seconds"], "history": r["history"]}

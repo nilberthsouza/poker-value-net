@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import copy
 import json
+import os
 import time
 from pathlib import Path
 
@@ -12,6 +13,9 @@ import torch
 from poker_notation import NUM_COMBOS
 from .data import Data, augment, features
 from .nets import build
+
+
+DEVICE = torch.device(os.environ.get("VALUENET_DEVICE") or ("cuda" if torch.cuda.is_available() else "cpu"))
 
 
 def seed_all(seed: int):
@@ -39,10 +43,11 @@ def batch_tensors(d: Data, idx, aug_rng=None):
 @torch.no_grad()
 def predict(model, d: Data, idx, bs: int = 256) -> np.ndarray:
     model.eval()
+    dev = next(model.parameters()).device
     out = []
     for s in range(0, len(idx), bs):
         x, *_ = batch_tensors(d, idx[s: s + bs])
-        out.append(model(x).numpy())
+        out.append(model(x.to(dev)).cpu().numpy())
     return np.concatenate(out) if out else np.zeros((0, 2, NUM_COMBOS), np.float32)
 
 
@@ -72,7 +77,7 @@ def train(d: Data, split: dict, kind: str = "resmlp", model_kw: dict | None = No
     tr = split["train"]
     if frac < 1.0:
         tr = rng.permutation(tr)[: max(bs, int(len(tr) * frac))]
-    model = build(kind, **(model_kw or {}))
+    model = build(kind, **(model_kw or {})).to(DEVICE)
     opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=wd)
     steps = epochs * max(1, len(tr) // bs)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=lr, total_steps=steps, pct_start=0.1)
@@ -84,6 +89,7 @@ def train(d: Data, split: dict, kind: str = "resmlp", model_kw: dict | None = No
         tot, nb = 0.0, 0
         for s in range(0, len(order) - bs + 1, bs):
             x, y, wo, wi = batch_tensors(d, order[s: s + bs], rng if augment_suits else None)
+            x, y, wo, wi = (t.to(DEVICE, non_blocking=True) for t in (x, y, wo, wi))
             loss = weighted_huber(model(x), y, wo, wi)
             opt.zero_grad(set_to_none=True)
             loss.backward()
@@ -98,7 +104,7 @@ def train(d: Data, split: dict, kind: str = "resmlp", model_kw: dict | None = No
             f"({time.time()-t0:.0f}s)")
         if val["wmae_pct_pot"] < best - 1e-4:
             best, bad = val["wmae_pct_pot"], 0
-            best_state = copy.deepcopy(model.state_dict())
+            best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
             if ckpt:
                 Path(ckpt).parent.mkdir(parents=True, exist_ok=True)
                 torch.save({"state": best_state, "kind": kind, "model_kw": model_kw or {}, "seed": seed,
@@ -109,6 +115,7 @@ def train(d: Data, split: dict, kind: str = "resmlp", model_kw: dict | None = No
                 log("early stopping")
                 break
     model.load_state_dict(best_state)
+    model.cpu()    # callers (export, notebooks) work on CPU; predict() moves batches back as needed
     return {"model": model, "history": hist, "best_val": best, "seconds": time.time() - t0,
             "n_train": int(len(tr)), "params": sum(p.numel() for p in model.parameters())}
 
