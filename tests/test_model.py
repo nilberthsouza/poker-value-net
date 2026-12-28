@@ -87,11 +87,23 @@ def test_export_roundtrip(tmp_path):
     from model.nets import build
     m = build("resmlp", d=32, layers=1)
     ck = tmp_path / "c.pt"
-    torch.save({"state": m.state_dict(), "kind": "resmlp", "model_kw": {"d": 32, "layers": 1}, "seed": 0,
-                "epoch": 1}, ck)
+    torch.save({"state": m.state_dict(), "kind": "resmlp", "model_kw": {"d": 32, "layers": 1, "hand": True},
+                "seed": 0, "epoch": 1}, ck)
     card = export(str(ck), str(tmp_path / "out"))
     assert card["spec_version"] == "1.0" and len(card["combo_order"]["sha256"]) == 64
     assert verify(str(ck), str(tmp_path / "out"))["ok"]
+
+
+def test_legacy_checkpoint_without_hand_field_loads(tmp_path):
+    """Checkpoints trained before the hand features (no `hand` key) must keep loading as plain MLPs."""
+    from export.export import load_model
+    from model.nets import build
+    m = build("resmlp", d=32, layers=1, hand=False)
+    ck = tmp_path / "old.pt"
+    torch.save({"state": m.state_dict(), "kind": "resmlp", "model_kw": {"d": 32, "layers": 1}}, ck)
+    loaded, _ = load_model(str(ck))
+    x = torch.rand(2, IN_DIM)
+    assert loaded.hand is None and torch.allclose(loaded(x), m.eval()(x))
 
 
 def test_decision_metrics_basic():

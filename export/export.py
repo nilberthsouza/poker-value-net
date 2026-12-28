@@ -23,7 +23,10 @@ def combos_hash() -> str:
 
 def load_model(ckpt: str) -> tuple[torch.nn.Module, dict]:
     c = torch.load(ckpt, map_location="cpu", weights_only=False)
-    m = build(c["kind"], **c["model_kw"])
+    kw = dict(c["model_kw"])
+    if c["kind"] == "resmlp":
+        kw.setdefault("hand", False)  # checkpoints from before the hand features have no such field
+    m = build(c["kind"], **kw)
     m.load_state_dict(c["state"])
     return m.eval(), c
 

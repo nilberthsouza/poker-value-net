@@ -6,6 +6,7 @@ from torch import nn
 
 from poker_notation import NUM_COMBOS, index_to_cards
 from .data import IN_DIM, N_SCALAR, OUT_DIM
+from .handeval import N_HAND_FEATURES, HandFeatures
 
 
 class ResBlock(nn.Module):
@@ -21,14 +22,17 @@ class ResBlock(nn.Module):
 
 class ResMLP(nn.Module):
     """x (n, IN_DIM) -> (n, 2, 1326): cfv_oop and cfv_ip."""
-    def __init__(self, d: int = 512, layers: int = 4, drop: float = 0.0):
+    def __init__(self, d: int = 512, layers: int = 4, drop: float = 0.0, hand: bool = True):
         super().__init__()
-        self.inp = nn.Linear(IN_DIM, d)
+        self.hand = HandFeatures(N_SCALAR) if hand else None   # strength / equity / blockers per combo
+        self.inp = nn.Linear(IN_DIM + (N_HAND_FEATURES * NUM_COMBOS if hand else 0), d)
         self.blocks = nn.Sequential(*[ResBlock(d, drop) for _ in range(layers)])
         self.norm = nn.LayerNorm(d)
         self.out = nn.Linear(d, OUT_DIM)
 
     def forward(self, x):
+        if self.hand is not None:
+            x = torch.cat([x, self.hand(x)], 1)
         return self.out(self.norm(self.blocks(self.inp(x)))).view(-1, 2, NUM_COMBOS)
 
 

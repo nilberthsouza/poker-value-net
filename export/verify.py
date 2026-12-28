@@ -14,6 +14,7 @@ import onnxruntime as ort
 import torch
 
 from .export import combos_hash, load_model
+from .infer import run_chunked
 from model.data import features, load_shards
 
 TOL = 1e-4  # max absolute difference allowed, in fractions of the pot
@@ -33,11 +34,11 @@ def verify(ckpt: str, directory: str, data: list[str] | None = None, n: int = 16
     with torch.no_grad():
         ref = model(x).numpy()
     sess = ort.InferenceSession(str(d / "model.onnx"), providers=["CPUExecutionProvider"])
-    onnx_out = sess.run(None, {"features": x.numpy()})[0]
+    onnx_out = run_chunked(sess, x.numpy())
     load = getattr(torch.jit, "load", None) or torch.jit._serialization.load
     ts = load(str(d / "model.pt"))
     with torch.no_grad():
-        ts_out = ts(x).numpy()
+        ts_out = np.concatenate([ts(x[i: i + 1]).numpy() for i in range(len(x))])  # traced model has no blocks
     res = {"onnx_max_abs_diff": float(np.abs(onnx_out - ref).max()),
            "torchscript_max_abs_diff": float(np.abs(ts_out - ref).max()), "tolerance": TOL, "n": int(len(x))}
     res["ok"] = res["onnx_max_abs_diff"] <= TOL and res["torchscript_max_abs_diff"] <= TOL

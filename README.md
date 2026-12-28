@@ -77,16 +77,17 @@ because equilibrium ranges are narrow and polarised, unlike the random ones:
 | random ranges only (29.6k spots) | 83% | 2.2% of pot | 27.8% of pot |
 | + turn-equilibrium ranges (40k spots) | 85% | 1.05% of pot | 16.6% of pot |
 | **132k spots (32k equilibrium + 100k random), Colab T4 (checkpoint v0.2)** | **87%** | **0.83% of pot** | **14.3% of pot** |
+| **+ hand-strength features, same data (checkpoint v0.3)** | **91%** | **0.24% of pot** | **7.1% of pot** |
 | goal | >92% | <0.3% | <8% |
 | reference: always call / always fold | - | 5.7% / 41.6% | - |
 
-By bet size (0.33 / 0.5 / 0.66 / 1.0 pot), checkpoint v0.2: 92 / 88 / 86 / 80% same decision, 0.22 / 0.63 / 1.13 / 1.74% EV
-lost, 8.1 / 11.7 / 17.1 / 24.6% call-value error. Small bets meet the goal; big bets are far from it.
-Checkpoint v0.2 (`checkpoints/v0.2/`, weights not in git) on its mixed test set (equilibrium + random ranges): value error
-5.4% (hard set 7.3%, 40 epochs, 293 s on a T4, 81k training spots). That number is not comparable with (1): the
-equilibrium ranges are harder. More data of the same kind gave diminishing returns on decisions (error 16.6% -> 14.3%
-while the test error nearly halved), so the next step is hand-strength features (see Roadmap).
-Architecture check (short run): residual MLP beat a latent-attention model (32.1% vs 34.7%) and trained ~20x faster.
+By bet size (0.33 / 0.5 / 0.66 / 1.0 pot), checkpoint v0.3: 93 / 92 / 91 / 84% same decision, 0.07 / 0.16 / 0.18 / 0.65% EV
+lost, 4.2 / 6.4 / 8.0 / 11.9% call-value error (v0.2: 92 / 88 / 86 / 80% and 8.1 / 11.7 / 17.1 / 24.6%).
+Checkpoint v0.3 (`checkpoints/v0.3/`, weights not in git) feeds the net, per combo, hand-strength percentile, equity
+against each range (card removal included) and blocker share, computed inside the model (`model/handeval.py`, tested
+against an independent evaluator and brute-force equity). Value error on the mixed test set: 3.2% (hard set 4.7%);
+v0.2 had 5.4% (7.3%). Two of the three decision goals are met (EV lost, call-value error); same-decision agreement is
+91% against the >92% goal, and pot-size bets (84%) are the remaining weak spot. Full-tree exploitability is still not measured.
 
 **Known limitations:** river only; heads-up; no rake; at most 4 bet sizes; **not accurate enough to
 replace a solver** (16.6% error on the call value; big bets are worst); the decision test covers only IP's
@@ -119,8 +120,7 @@ Adapter for gtoadvisor-engine: `adapters/gto_advisor.py` (spec spot <-> engine r
 
 ## Contributing, license, roadmap
 Issues and pull requests are welcome; run `pytest` first. MIT license ([LICENSE](LICENSE)).
-Roadmap (in order): board-aware hand-strength features (hand category, strength percentile, equity vs the opponent
-range, blockers) and a per-combo architecture; more bet sizes/lines and iterated data generation; turn and flop;
+Roadmap (in order): a per-combo architecture (shared weights over combos) and a zero-sum auxiliary loss; more bet sizes/lines (pot-size bets) and iterated data generation; turn and flop;
 full-tree exploitability; Deep CFR to generate data without an external solver (future work).
 
 ---
@@ -146,11 +146,11 @@ cada combo, em fração do pot.
 Treinada só com ranges sorteados, a rede chegou a 6,8% no teste, mas isso enganava: medindo decisões em 200 spots de
 turn (`tools/decision_impact.py`, IP paga ou desiste contra uma aposta, com o engine como verdade), ela acertava 83%
 das decisões e perdia 2,2% do pot, porque os ranges de equilíbrio são estreitos e diferentes dos sorteados. Treinando
-também com ranges de equilíbrio do turn (`datagen/generate_eq.py`) e com 132 mil spots numa GPU T4 (checkpoint v0.2,
-`checkpoints/v0.2/`), chegou a **87% de decisões iguais, 0,83% do pot perdido e 14,3% de erro no valor de pagar**
-(meta: mais de 92%, menos de 0,3% e menos de 8%; sempre pagar perde 5,7%, sempre desistir 41,6%). Apostas pequenas
-(0,33 pot) já ficam em 92%, apostas de 1 pot em 80%. **Ainda não é preciso o bastante para substituir um solver**, e a
-exploitability da árvore completa **não foi medida**. Próximo passo: features de força da mão e equity por combo.
+também com ranges de equilíbrio do turn (`datagen/generate_eq.py`) e com 132 mil spots numa GPU T4 (checkpoint v0.2) a 87% / 0,83% / 14,3%. Com features de força da mão por combo (percentil, equity contra cada range,
+blockers; checkpoint v0.3, `checkpoints/v0.3/`), chegou a **91% de decisões iguais, 0,24% do pot perdido e 7,1% de erro
+no valor de pagar** (meta: mais de 92%, menos de 0,3% e menos de 8%; sempre pagar perde 5,7%, sempre desistir 41,6%). Apostas pequenas
+(0,33 pot) ficam em 93%, apostas de 1 pot em 84%. **Ainda não é preciso o bastante para substituir um solver**, e a
+exploitability da árvore completa **não foi medida**. Próximo passo: arquitetura por combo e mais dados com apostas grandes.
 
 **Integração:** use o ONNX (`export/artifacts/model.onnx`) com `onnxruntime` em Python
 (`export/infer.py`), `onnxruntime-web` em JavaScript ou o crate `ort` em Rust (o gto-advisor é

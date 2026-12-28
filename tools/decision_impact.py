@@ -24,7 +24,7 @@ import numpy as np
 
 from adapters.gto_advisor import default_engine_path, solve_turn_ranges
 from datagen.sampling import STRATA, sample_spot
-from export.infer import spot_to_features
+from export.infer import run_chunked, spot_to_features
 from poker_notation import combo_to_index, index_to_cards, card_to_index
 
 BET_FRACS = (0.33, 0.5, 0.66, 1.0)
@@ -54,7 +54,7 @@ def net_call_value(session, spot: dict, sol: dict) -> np.ndarray:
                                        "stacks_effective": stack2, "bet_sizes": spot["bet_sizes"],
                                        "range_oop": (oop * keep).tolist(), "range_ip": (ip * keep).tolist()}))
         masks.append(keep)
-    out = session.run(None, {"features": np.concatenate(feats)})[0][:, 1, :]     # (cards, 1326) cfv_ip
+    out = run_chunked(session, np.concatenate(feats))[:, 1, :]     # (cards, 1326) cfv_ip
     masks = np.stack(masks)
     v = (out * masks).sum(0) / np.maximum(masks.sum(0), 1)
     return v * pot2 - bet

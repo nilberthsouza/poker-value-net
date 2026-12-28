@@ -73,6 +73,9 @@ def train(d: Data, split: dict, kind: str = "resmlp", model_kw: dict | None = No
           bs: int = 64, lr: float = 1e-3, wd: float = 1e-4, patience: int = 6, seed: int = 0,
           frac: float = 1.0, augment_suits: bool = True, ckpt: str | None = None, log=print) -> dict:
     seed_all(seed)
+    model_kw = dict(model_kw or {})
+    if kind == "resmlp":
+        model_kw.setdefault("hand", True)
     rng = np.random.default_rng(seed)
     tr = split["train"]
     if frac < 1.0:

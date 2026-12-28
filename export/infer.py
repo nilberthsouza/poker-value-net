@@ -26,6 +26,11 @@ def spot_to_features(spot: dict) -> np.ndarray:
     return x[None, :]
 
 
+def run_chunked(session, x: np.ndarray, chunk: int = 1) -> np.ndarray:
+    """Run the ONNX model on (n, 2714) in small blocks: the hand-feature subgraph builds (n, 1326, 1326) tensors."""
+    return np.concatenate([session.run(None, {"features": x[i: i + chunk]})[0] for i in range(0, len(x), chunk)])
+
+
 def predict_cfv(session, spot: dict) -> dict:
     """onnxruntime session + spec spot -> {'cfv_oop': [...1326], 'cfv_ip': [...1326]} (fractions of pot)."""
     out = session.run(None, {"features": spot_to_features(spot)})[0][0]
