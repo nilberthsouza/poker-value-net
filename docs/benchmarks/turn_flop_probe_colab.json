@@ -1,0 +1,194 @@
+{
+ "machine": "Colab free CPU runtime, 2 vCPU, 12 GB RAM",
+ "engine": "gtoadvisor-engine 0.1.0 built on Linux in 49 s",
+ "commit": "dac03e1",
+ "tree": "data-generation tree (SIZE_MENUS, max 2 aggressions)",
+ "turn_summary": {
+  "n": 10,
+  "iterations": 400,
+  "seconds_mean": 73.2,
+  "seconds_median": 74.45,
+  "seconds_max": 164.6,
+  "exploitability_pct_pot_max": 0.1871,
+  "peak_rss_mb": 73
+ },
+ "rows": [
+  {
+   "street": "turn",
+   "spot": 0,
+   "board": [
+    "Ts",
+    "Ad",
+    "9d",
+    "9c"
+   ],
+   "pot": 15.8,
+   "stack": 45.9,
+   "iterations": 400,
+   "seconds": 49.1,
+   "exploitability_pct_pot": 0.0338,
+   "root_json_bytes": 52971
+  },
+  {
+   "street": "turn",
+   "spot": 1,
+   "board": [
+    "9c",
+    "Qd",
+    "Ks",
+    "Js"
+   ],
+   "pot": 23.3,
+   "stack": 75.3,
+   "iterations": 400,
+   "seconds": 146.8,
+   "exploitability_pct_pot": 0.1845,
+   "root_json_bytes": 9564
+  },
+  {
+   "street": "turn",
+   "spot": 2,
+   "board": [
+    "Kd",
+    "6c",
+    "7c",
+    "Ac"
+   ],
+   "pot": 7.5,
+   "stack": 8.9,
+   "iterations": 400,
+   "seconds": 12.2,
+   "exploitability_pct_pot": 0.00446,
+   "root_json_bytes": 74021
+  },
+  {
+   "street": "turn",
+   "spot": 3,
+   "board": [
+    "2c",
+    "8h",
+    "Ac",
+    "3s"
+   ],
+   "pot": 5.8,
+   "stack": 24.1,
+   "iterations": 400,
+   "seconds": 164.6,
+   "exploitability_pct_pot": 0.1871,
+   "root_json_bytes": 60336
+  },
+  {
+   "street": "turn",
+   "spot": 4,
+   "board": [
+    "8d",
+    "8h",
+    "5d",
+    "2c"
+   ],
+   "pot": 8.3,
+   "stack": 76.1,
+   "iterations": 400,
+   "seconds": 74.7,
+   "exploitability_pct_pot": 0.0878,
+   "root_json_bytes": 91652
+  },
+  {
+   "street": "turn",
+   "spot": 5,
+   "board": [
+    "9c",
+    "6c",
+    "2c",
+    "Ad"
+   ],
+   "pot": 20.9,
+   "stack": 125.7,
+   "iterations": 400,
+   "seconds": 74.2,
+   "exploitability_pct_pot": 0.0669,
+   "root_json_bytes": 25390
+  },
+  {
+   "street": "turn",
+   "spot": 6,
+   "board": [
+    "Jc",
+    "4c",
+    "8c",
+    "4s"
+   ],
+   "pot": 21.9,
+   "stack": 27.8,
+   "iterations": 400,
+   "seconds": 79.3,
+   "exploitability_pct_pot": 0.0423,
+   "root_json_bytes": 107957
+  },
+  {
+   "street": "turn",
+   "spot": 7,
+   "board": [
+    "6c",
+    "8h",
+    "Jh",
+    "9s"
+   ],
+   "pot": 8.9,
+   "stack": 7.5,
+   "iterations": 400,
+   "seconds": 10.2,
+   "exploitability_pct_pot": 0.00289,
+   "root_json_bytes": 21777
+  },
+  {
+   "street": "turn",
+   "spot": 8,
+   "board": [
+    "4c",
+    "9c",
+    "7d",
+    "Qh"
+   ],
+   "pot": 29.1,
+   "stack": 69.5,
+   "iterations": 400,
+   "seconds": 43.8,
+   "exploitability_pct_pot": 0.0275,
+   "root_json_bytes": 53007
+  },
+  {
+   "street": "turn",
+   "spot": 9,
+   "board": [
+    "7c",
+    "4c",
+    "3c",
+    "9c"
+   ],
+   "pot": 17.6,
+   "stack": 80.0,
+   "iterations": 400,
+   "seconds": 77.1,
+   "exploitability_pct_pot": 0.0807,
+   "root_json_bytes": 108349
+  },
+  {
+   "street": "flop",
+   "spot": 0,
+   "board": [
+    "Ts",
+    "Ad",
+    "9d"
+   ],
+   "pot": 13.6,
+   "stack": 88.1,
+   "iterations": 20,
+   "seconds": 206.9,
+   "exploitability_pct_pot": 3.5335,
+   "root_json_bytes": 118945,
+   "peak_rss_mb": 1245
+  }
+ ],
+ "notes": "result_json_bytes is the root node only, not the full tree. Peak RSS is the engine process max. Flop at 20 iterations is not converged."
+}
